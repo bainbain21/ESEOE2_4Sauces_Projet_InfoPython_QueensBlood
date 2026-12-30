@@ -40,14 +40,108 @@ class Board:
     
     def play_card(self, player, card, row, col):
         """
-            - check if you can play card
+            - check if you can play card on the tile
             - put card down on the tile
             - take it off player hand
+            - apply pattern of card
         """
         
-        if canplay(player, card, row, col):
-            player.hand.remove(card.index())
+        if not self.canplay(player, card, row, col):
+            return False
+        
+        if card not in player.hand.cards:
+            return False
+        
+        self.grid[row][col].card = card
+        
+        player.hand.cards.remove(card)
+        
+        self.apply_pattern(player, card, row, col)
+        
+        return True
+    
+    
+    def apply_pattern(self, player, card, row, col):
+        """
+            - Apply pattern of card to the board
+            - Place pawn to tiles next to it
+        """
+        
+        for dr, dc in card.pattern:
+            # dr and dc are the position of tiles that are affected by the cards
+            # basically, it loop and take position relatively to the card and apply the 'offset'
+            # to create effect
+            new_row = row + dr
+            new_col = col + dc
+
+            # if outside the board skip it
+            if not (0 <= new_row < 3 and 0 <= new_col < 5):
+                continue
             
+            tile = self.grid[new_row][new_col]
+
+            # dont forget to add pawn to adjacdnt tiles
+            tile.add_pawn(player.number)
+            
+    def calc_lane_powr(self, row, player):
+        """
+            calculate the power lane (used to find who is winning)
+        """
+        
+        power = 0
+        
+        for tile in self.grid[row]:
+            # check each tile of the x row
+            
+            if tile.player == player.number and tile.card is not None:
+                # check if the tile belongs to the player and if it has a card
+                
+                power += tile.card.power
+                
+        return power
+    
+    
+    
+    
+    
+    def lane_power(self, row):
+        """
+            calculate who win the lane
+        """
+        p1_power = self.calc_lane_powr(row, self.players[0])
+        p2_power = self.calc_lane_powr(row, self.players[1])
+        
+        if p1_power > p2_power:
+            return self.players[0]
+        
+        if p2_power > p1_power:
+            return self.players[1]
+        
+        return None
+    
+    
+    
+    # funct to display in terminal for debug and test
+    def display_board(self):
+    """
+        funct to display in terminal for debug and test
+    """
+        for row in self.grid:
+
+            line = []
+            
+            for tile in row:
+                
+                if tile.card is not None:
+                    line.append(f"P{tile.player}:{tile.card.name}")
+                    
+                elif tile.player is not None:
+                    line.append(f"P{tile.player}:{tile.pawns}")
+                    
+                else:
+                    line.append("EMPTY")
+                    
+            print(" | ".join(line))
 
 
 class Tile:
@@ -55,6 +149,26 @@ class Tile:
         self.player = player
         self.pawns = pawns
         self.card = card
+    
+    def add_pawn(self, player_nbr):
+        """
+            add pawns to the tile for the choosen player
+        """
+        
+        if self.player is None:
+            # new tile w/o any pawns
+            self.player = player_nbr
+            self.pawns = 1
+        
+        elif self.player == player_nbr:
+            # if the tile is already owned by the player
+            self.pawns += 1
+            
+        else:
+            # or else nothing 
+            return False
+        
+        return True
 
 
 class Hand:
@@ -82,12 +196,12 @@ class Player:
 
 
 class Card:
-    def __init__(self, name, cost, power, pattern):
+    def __init__(self, name, cost, power, pattern, effect=None):
         self.name = name
         self.cost = cost  # cost of each card (pawns) 1, 2, 3, or "replace" for card that replace one
         self.power = power  # what will matter to win a lane
         self.pattern = pattern  # pattern of effect [(dr, dc), ...]
-    
+        self.effect = effect    # all different effect a card can have... by default None
     
 
 
@@ -118,7 +232,6 @@ player2 = Player(2, deck2)
 
 players = [player1, player2]
 game_board = Board(players)
-
 
 
 
