@@ -20,6 +20,19 @@ class Board:
 
 
 
+    def start(self):
+        """
+            Start the game :
+                - shuffle cards deck
+                - give player their hands
+        """
+        
+        for player in self.players:
+            player.deck.shuffle()
+            
+            for _ in range(5):
+                player.draw_card()
+
     # verify if you can play on it, (if card alr placed / pawns needed right)
     def canplay(self, player, card, row, col):
         """
@@ -119,39 +132,55 @@ class Board:
     
     
     
+    def next_turn(self):
+        """
+            next turn player, simply 1 - actual player
+            Ex :
+                P1 = 0
+                P2 = 1
+                actual turn : Player = 1 so (P2) play
+                next turn (function)  : Player = 1 - 1 = 0 so (P1) play
+        """
+        self.curr_player = 1 - self.curr_player
+    
+    def pass_turn(self):
+        """
+            Pass turn, no card to play
+        """
+        self.next_turn()
+    
     def winner(self):
         """
             check who is the winner on each row then give the overall winner
         """
         
-    p1_wins = 0
-    p2_wins = 0
+        p1_wins = 0
+        p2_wins = 0
         
-    for row in range(3):
-        winner = self.lane_power(row)
+        for row in range(3):
+            winner = self.lane_power(row)
             
-        if winner == self.players[0]:
-            p1_wins += 1
+            if winner == self.players[0]:
+                p1_wins += 1
         
-        elif winner == self.players[1]:
+            elif winner == self.players[1]:
                 p2_wins += 1
         
-    if p1_power > p2_power:
-        return self.players[0]
+        if p1_power > p2_power:
+            return self.players[0]
     
-    elif p2_power > p1_power:
-        return self.players[1]
+        elif p2_power > p1_power:
+            return self.players[1]
     
-    return None
+        return None
     
     
     # funct to display in terminal for debug and test
     def display_board(self):
-    """
-        funct to display in terminal for debug and test
-    """
+        """
+            funct to display in terminal for debug and test
+        """
         for row in self.grid:
-
             line = []
             
             for tile in row:
@@ -160,7 +189,7 @@ class Board:
                     line.append(f"P{tile.player}:{tile.card.name}")
                     
                 elif tile.player is not None:
-                    line.append(f"P{tile.player}:{tile.pawns}")
+                    line.append(f"P{tile.player}:pawns({tile.pawns})")
                     
                 else:
                     line.append("EMPTY")
@@ -252,15 +281,24 @@ deck1 = Deck(cards1, 1)
 deck2 = Deck(cards2, 2)
 # ---------------------------------------------------------------
 
+# each players have their decks
+# theirs hands will be given via the start_game function inside Board class
 player1 = Player(1, deck1)
 player2 = Player(2, deck2)
 
 players = [player1, player2]
+
+
+
+
+
+# ---------------------------   INIT THE GAME   ---------------------------
+
 game_board = Board(players)
 
+game_board.start()
 
-
-
-
+# print the game board (debug/test)
+game_board.display_board()
 
 
