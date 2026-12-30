@@ -53,6 +53,24 @@ class Board:
         # check if card cost equal or under the number of pawns on the card then return finaly true
         return tile.pawns >= card.cost
     
+
+    def playable_tiles(self, player, card):
+        """
+            Used for playable tiles for discord bot
+        """
+        
+        play_tiles = []
+        
+        for row in range(3):
+            for col in range(5):
+                
+                if self.canplay(player, card, row, col):
+                    play_tiles.append((row, col))
+        
+        return play_tiles
+
+
+    
     def play_card(self, player, card, row, col):
         """
             - check if you can play card on the tile
