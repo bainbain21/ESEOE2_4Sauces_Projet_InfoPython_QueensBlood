@@ -12,7 +12,9 @@ class Board:
         self.players = players  # list player
         self.curr_player = 0  # 0 or 1 for which player
         self.round = round
-
+        self.passes = 0     # in rules, when both player passes the games end
+        
+        
         # initiate the board at start, one pawn on each side of player
         for r in range(len(self.grid)):
             self.grid[r][0] = Tile(1, 1)
@@ -59,17 +61,23 @@ class Board:
             - apply pattern of card
         """
         
+        # verify if actual player is the one allowed to play
+        if player != self.players[self.curr_player]:
+            return False
+    
         if not self.canplay(player, card, row, col):
             return False
         
         if card not in player.hand.cards:
             return False
         
+        # put the card to the tile and remove from hand
         self.grid[row][col].card = card
-        
         player.hand.cards.remove(card)
         
         self.apply_pattern(player, card, row, col)
+        
+        self.passes = 0
         
         return True
     
@@ -96,6 +104,7 @@ class Board:
             # dont forget to add pawn to adjacdnt tiles
             tile.add_pawn(player.number)
             
+            
     def calc_lane_powr(self, row, player):
         """
             calculate the power lane (used to find who is winning)
@@ -117,18 +126,12 @@ class Board:
     
     def lane_power(self, row):
         """
-            calculate who win the lane
+            calculate lane power
         """
         p1_power = self.calc_lane_powr(row, self.players[0])
         p2_power = self.calc_lane_powr(row, self.players[1])
         
-        if p1_power > p2_power:
-            return self.players[0]
-        
-        if p2_power > p1_power:
-            return self.players[1]
-        
-        return None
+        return p1_power, p2_power
     
     
     
@@ -146,33 +149,77 @@ class Board:
     def pass_turn(self):
         """
             Pass turn, no card to play
+            add 
         """
         self.next_turn()
+        self.passes += 1
+        
     
-    def winner(self):
+    
+    def winner_lane(self, row):
         """
-            check who is the winner on each row then give the overall winner
+            check who is the winner on each row 
         """
         
-        p1_wins = 0
-        p2_wins = 0
-        
-        for row in range(3):
-            winner = self.lane_power(row)
-            
-            if winner == self.players[0]:
-                p1_wins += 1
-        
-            elif winner == self.players[1]:
-                p2_wins += 1
+        p1_power, p2_power = self.lane_power(row)
         
         if p1_power > p2_power:
             return self.players[0]
-    
+        
+        
         elif p2_power > p1_power:
             return self.players[1]
-    
+        
         return None
+    
+    
+    
+    def calc_scores(self):
+        """
+            Real rules to calculate the final scores
+            Loop:
+                - check each row 
+                - who win the lane
+                - power of winner
+        """
+        
+        scores = [0, 0]
+        
+        for row in range(3):
+            
+            p1_power, p2_power = self.lane_power(row)
+            lane_winner = self.winner_lane(row)
+            
+            if lane_winner == self.players[0]:
+                scores[0] += p1_power
+                
+            elif lane_winner == self.players[1]:
+                scores[1] += p2_power
+        
+        return scores
+    
+    
+    def winner(self):
+        """
+            Calc real winner
+        """
+        
+        scores = self.calc_scores()
+        
+        if scores[0] > scores[1]:
+            return self.players[0]
+        
+        elif scores[1] > scores[0]:
+            return self.players[1]
+        
+        return None # draw
+    
+    def game_over(self):
+        """
+            Game over when both player passes their turn
+        """
+        
+        return self.passes >= 2
     
     
     # funct to display in terminal for debug and test
@@ -273,8 +320,8 @@ class Deck:
 
 # ---------------------------------------------------------------
 #   Name  cost/Power/ pattern
-cards1 = [Card("Test", 1, 1, [(0, 1)]) for _ in range(15)]
-cards2 = [Card("Test", 1, 1, [(0, 1)]) for _ in range(15)]
+cards1 = [Card("CARD_P1", 1, 1, [(0, 1)]) for _ in range(15)]
+cards2 = [Card("CARD_P2", 1, 1, [(0, 1)]) for _ in range(15)]
 
 # deck contain a list of cards and the player
 deck1 = Deck(cards1, 1)
@@ -291,14 +338,34 @@ players = [player1, player2]
 
 
 
+def game_loop(board):
+    """
+        game loop engine
+    """
+    
+    board.start()
+    
+    while not board.game_over():
+        player = board.players[board.curr_player]
+    
+    scores = board.calc_scores()
+    winner = board.winner()
+    
+    # need to check if theres a winner or draw
+    if winner:
+        print("Winner : ", winner)
+        
+    else:
+        print("Draw")
+    
+    
+    
+    
+    
+
 
 # ---------------------------   INIT THE GAME   ---------------------------
 
 game_board = Board(players)
 
-game_board.start()
-
-# print the game board (debug/test)
-game_board.display_board()
-
-
+game_loop(game_board)
