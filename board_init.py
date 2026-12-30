@@ -102,8 +102,6 @@ class Board:
     
     
     
-    
-    
     def lane_power(self, row):
         """
             calculate who win the lane
@@ -119,6 +117,31 @@ class Board:
         
         return None
     
+    
+    
+    def winner(self):
+        """
+            check who is the winner on each row then give the overall winner
+        """
+        
+        p1_wins = 0
+        p2_wins = 0
+        
+        for row in range(3):
+            winner = self.lane_power(row)
+            
+            if winner == self.players[0]:
+                p1_wins += 1
+            
+            elif winner == self.players[1]:
+                p2_wins += 1
+        
+        if p1_power > p2_power:
+            return self.players[0]
+        
+        elif p2_power > p1_power:
+            return self.players[1]
+        
     
     
     # funct to display in terminal for debug and test
@@ -142,6 +165,7 @@ class Board:
                     line.append("EMPTY")
                     
             print(" | ".join(line))
+            
 
 
 class Tile:
